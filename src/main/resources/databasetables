@@ -1,0 +1,5 @@
+CREATE TABLE trackway.url (
+    id bigint AUTO_INCREMENT PRIMARY KEY,
+    original_url varchar(255) NOT NULL,
+    short_url varchar(255) NOT NULL
+ );

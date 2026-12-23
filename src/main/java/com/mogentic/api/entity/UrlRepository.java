@@ -1,0 +1,16 @@
+package com.mogentic.api.entity;
+
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface UrlRepository extends JpaRepository<Url, Long>{
+
+	@Query(value="SELECT * FROM trackway.url WHERE original_url = :originalUrl LIMIT 1",  nativeQuery = true)
+	public Url findUrlByOriginalUrl(@Param("originalUrl") String originalUrl);
+
+	@Query(value="SELECT * FROM trackway.url WHERE substring(original_url, 8, 11) like CONCAT (:path, '%')",  nativeQuery = true)
+	public List<Url> findUrlByPath(@Param("path") String path);
+
+}
