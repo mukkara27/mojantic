@@ -128,7 +128,11 @@ class UrlServiceTest {
 		url.setShortUrl("short-code");
 		when(urlRepository.findByShortUrl("short-code")).thenReturn(Optional.of(url));
 
-		assertSame(url, urlService.findByShortUrl("short-code"));
+		Url result = urlService.findByShortUrl("short-code");
+
+		assertSame(url, result);
+		assertEquals(1, result.getCallCount());
+		verify(urlRepository).saveAndFlush(url);
 	}
 
 	@Test
@@ -139,6 +143,19 @@ class UrlServiceTest {
 				() -> urlService.findByShortUrl("missing"));
 
 		assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+		verify(urlRepository, never()).saveAndFlush(org.mockito.ArgumentMatchers.any(Url.class));
+	}
+
+	@Test
+	void getCallCountReturnsPersistedCountWithoutIncrementing() {
+		Url url = url("https://example.com/page");
+		url.setShortUrl("short-code");
+		url.setCallCount(7);
+		when(urlRepository.findByShortUrl("short-code")).thenReturn(Optional.of(url));
+
+		assertEquals(7, urlService.getCallCount("short-code"));
+		assertEquals(7, url.getCallCount());
+		verify(urlRepository, never()).saveAndFlush(url);
 	}
 
 	private static Url url(String originalUrl) {

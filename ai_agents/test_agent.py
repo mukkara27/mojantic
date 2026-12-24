@@ -39,7 +39,7 @@ async def generate_spring_tests(project_path: str, target_package: str, skill_pa
 if __name__ == "__main__":
     # Point to your Spring Boot root folder and package path
     PROJECT_DIR = "C:/Users/mukka/AI_WORKSPACE_BRANCH/mojantic"
-    SKILL_DIR = "C:/Users/mukka/AI_WORKSPACE_BRANCH/mojantic/ai_agents"
+    SKILL_DIR = "C:/Users/mukka/AI_WORKSPACE_BRANCH/mojantic/ai_agents/qa_skill"
     PACKAGE_PATH = "com/mojentic/api"
     
     asyncio.run(generate_spring_tests(PROJECT_DIR, PACKAGE_PATH, SKILL_DIR ))

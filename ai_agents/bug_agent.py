@@ -3,7 +3,7 @@ import os
 from copilot import CopilotClient,PermissionHandler
 from pathlib import Path
 
-async def find_bugs(project_path: str, target_package: str, skill_path: str):
+async def find_bugs(project_path: str, target_package: str):
     # Initialize and start the Copilot agent runtime
     client = CopilotClient()
     await client.start()
@@ -33,7 +33,6 @@ async def find_bugs(project_path: str, target_package: str, skill_path: str):
 if __name__ == "__main__":
     # Point to your Spring Boot root folder and package path
     PROJECT_DIR = "C:/Users/mukka/AI_WORKSPACE_BRANCH/mojantic"
-    SKILL_DIR = "C:/Users/mukka/AI_WORKSPACE_BRANCH/mojantic/ai_agents"
     PACKAGE_PATH = "com/mojentic/api"
 
     asyncio.run(find_bugs(PROJECT_DIR, PACKAGE_PATH, SKILL_DIR ))

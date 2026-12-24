@@ -5,12 +5,13 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Column;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 @Entity
-@Table(name = "url")
+@Table(name = "url", schema = "trackway")
 public class Url {
 	
 	@Id
@@ -48,6 +49,21 @@ public class Url {
 	}
 
 	private String shortUrl;
+
+	@Column(name = "call_count", nullable = false)
+	private long callCount;
+
+	public long getCallCount() {
+		return callCount;
+	}
+
+	public void setCallCount(long callCount) {
+		this.callCount = Math.max(0, callCount);
+	}
+
+	public void incrementCallCount() {
+		this.callCount++;
+	}
 	
 	
 	

@@ -54,4 +54,9 @@ public class UrlController {
 				.build();
 	}
 
+	@GetMapping(path="/surl/{shortUrl}/metrics", produces=MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<Long> getShortUrlMetrics(@PathVariable String shortUrl) {
+		return ResponseEntity.ok(urlService.getCallCount(shortUrl));
+	}
+
 }

@@ -101,6 +101,17 @@ class UrlControllerTest {
 	}
 
 	@Test
+	void getShortUrlMetricsReturnsCallCountWithOkStatus() {
+		when(urlService.getCallCount("short-code")).thenReturn(12L);
+
+		ResponseEntity<Long> response = urlController.getShortUrlMetrics("short-code");
+
+		assertEquals(HttpStatus.OK, response.getStatusCode());
+		assertEquals(12L, response.getBody());
+		verify(urlService).getCallCount("short-code");
+	}
+
+	@Test
 	void originalUrlValidationRejectsBlankAndMalformedValues() {
 		try (var factory = Validation.buildDefaultValidatorFactory()) {
 			var validator = factory.getValidator();
