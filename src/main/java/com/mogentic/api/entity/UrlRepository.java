@@ -10,7 +10,7 @@ public interface UrlRepository extends JpaRepository<Url, Long>{
 	@Query(value="SELECT * FROM trackway.url WHERE original_url = :originalUrl LIMIT 1",  nativeQuery = true)
 	public Url findUrlByOriginalUrl(@Param("originalUrl") String originalUrl);
 
-	@Query(value="SELECT * FROM trackway.url WHERE substring(original_url, 8, 11) like CONCAT (:path, '%')",  nativeQuery = true)
+	@Query(value="SELECT * FROM trackway.url WHERE :path IS NOT NULL AND substring(original_url, 9, 11) like CONCAT (:path, '%')",  nativeQuery = true)
 	public List<Url> findUrlByPath(@Param("path") String path);
 
 }

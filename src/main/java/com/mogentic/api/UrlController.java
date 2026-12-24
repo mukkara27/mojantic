@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mogentic.api.entity.Url;
 import com.mogentic.api.service.UrlService;
 
+
 @RestController
 @RequestMapping(path="/api/v1")
 public class UrlController {

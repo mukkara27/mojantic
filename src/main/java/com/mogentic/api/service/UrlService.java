@@ -25,6 +25,9 @@ public class UrlService {
 		this.urlRepository=urlRepository;
 	}
 	public Url generateShortUrl(Url originalUrl) {
+		if (originalUrl == null || originalUrl.getOriginalUrl() == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "HTTP(S) URL required");
+		}
 
 		Url existingUrl = urlRepository.findUrlByOriginalUrl(originalUrl.getOriginalUrl());
 		if(existingUrl != null) {
@@ -45,6 +48,9 @@ public class UrlService {
 		logger.info("ORIGINAL URL:" + originalUrl);
 		URI uri;
 		StringBuilder code=new StringBuilder();
+		if (originalUrl == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"HTTP(S) URL required");
+		}
 		try {uri=URI.create(originalUrl);} 
 		catch(IllegalArgumentException e){
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid URL");
