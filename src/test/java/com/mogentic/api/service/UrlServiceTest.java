@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -119,6 +120,25 @@ class UrlServiceTest {
 
 		assertEquals("repository failure", exception.getMessage());
 		verify(urlRepository).findUrlByPath(null);
+	}
+
+	@Test
+	void findByShortUrlReturnsMatchingUrl() {
+		Url url = url("https://example.com/page");
+		url.setShortUrl("short-code");
+		when(urlRepository.findByShortUrl("short-code")).thenReturn(Optional.of(url));
+
+		assertSame(url, urlService.findByShortUrl("short-code"));
+	}
+
+	@Test
+	void findByShortUrlReturnsNotFoundWhenCodeDoesNotExist() {
+		when(urlRepository.findByShortUrl("missing")).thenReturn(Optional.empty());
+
+		ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+				() -> urlService.findByShortUrl("missing"));
+
+		assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
 	}
 
 	private static Url url(String originalUrl) {

@@ -43,6 +43,11 @@ public class UrlService {
 		return urlRepository.findUrlByPath(originalUrl);
 	}
 
+	public Url findByShortUrl(String shortUrl) {
+		return urlRepository.findByShortUrl(shortUrl)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Short URL not found"));
+	}
+
 
 	protected String constructShortUrl(String originalUrl) {
 		logger.info("ORIGINAL URL:" + originalUrl);

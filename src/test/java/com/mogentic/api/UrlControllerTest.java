@@ -1,12 +1,15 @@
 package com.mogentic.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.net.URI;
 import java.util.List;
+import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -15,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
+import com.mogentic.api.dto.UrlResponse;
 import com.mogentic.api.entity.Url;
 import com.mogentic.api.service.UrlService;
 
@@ -61,27 +65,50 @@ class UrlControllerTest {
 	}
 
 	@Test
-	void getShirtUrlReturnsGeneratedUrlWithOkStatus() {
+	void createShortUrlReturnsGeneratedUrlWithCreatedStatus() {
 		Url input = url("https://example.com/page");
 		Url generated = url("https://example.com/page");
 		generated.setShortUrl("short-code");
 		when(urlService.generateShortUrl(input)).thenReturn(generated);
 
-		ResponseEntity<Url> response = urlController.getShirtUrl(input);
+		ResponseEntity<UrlResponse> response = urlController.createShortUrl(input);
 
-		assertEquals(HttpStatus.OK, response.getStatusCode());
-		assertSame(generated, response.getBody());
+		assertEquals(HttpStatus.CREATED, response.getStatusCode());
+		assertEquals(UrlResponse.from(generated), response.getBody());
 		verify(urlService).generateShortUrl(input);
 	}
 
 	@Test
-	void getShirtUrlPassesNullBodyAndPropagatesServiceExceptions() {
+	void createShortUrlPassesNullBodyAndPropagatesServiceExceptions() {
 		ResponseStatusException failure = new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		when(urlService.generateShortUrl(null)).thenThrow(failure);
 
 		assertSame(failure, assertThrows(ResponseStatusException.class,
-				() -> urlController.getShirtUrl(null)));
+				() -> urlController.createShortUrl(null)));
 		verify(urlService).generateShortUrl(null);
+	}
+
+	@Test
+	void redirectToOriginalUrlReturnsFoundLocation() {
+		Url url = url("https://example.com/page");
+		when(urlService.findByShortUrl("short-code")).thenReturn(url);
+
+		ResponseEntity<Void> response = urlController.redirectToOriginalUrl("short-code");
+
+		assertEquals(HttpStatus.FOUND, response.getStatusCode());
+		assertEquals(URI.create("https://example.com/page"), response.getHeaders().getLocation());
+		verify(urlService).findByShortUrl("short-code");
+	}
+
+	@Test
+	void originalUrlValidationRejectsBlankAndMalformedValues() {
+		try (var factory = Validation.buildDefaultValidatorFactory()) {
+			var validator = factory.getValidator();
+
+			assertFalse(validator.validate(url("")).isEmpty());
+			assertFalse(validator.validate(url("not a URL")).isEmpty());
+			assertEquals(0, validator.validate(url("https://example.com/page")).size());
+		}
 	}
 
 	private static Url url(String originalUrl) {
