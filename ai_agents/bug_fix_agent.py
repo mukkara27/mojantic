@@ -40,4 +40,4 @@ if __name__ == "__main__":
     PROJECT_DIR = "C:/Users/mukka/AI_WORKSPACE_BRANCH/mojantic"
     PACKAGE_PATH = "com/mojentic/api"
 
-    asyncio.run(fix_bugs(PROJECT_DIR, PACKAGE_PATH, SKILL_DIR ))
+    asyncio.run(fix_bugs(PROJECT_DIR, PACKAGE_PATH ))
