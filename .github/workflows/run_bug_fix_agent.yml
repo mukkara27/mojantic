@@ -1,4 +1,4 @@
-name: Run Bug Agent
+name: Run Bug Fix Agent
 
 on:
   workflow_dispatch:
