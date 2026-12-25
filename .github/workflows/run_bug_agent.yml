@@ -29,7 +29,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add ai_agent/bug_agent_output.txt
+          git add ai_agents/bug_agent_output.txt
           # Only commit if a new file or changes exist
           if ! git diff --staged --quiet; then
             git commit -m "chore: create file via AI agent"
