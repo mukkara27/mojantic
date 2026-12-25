@@ -15,20 +15,12 @@ async def fix_bugs(project_path: str, target_package: str):
             working_directory=project_path,
             on_permission_request=PermissionHandler.approve_all,
             )
-
-        prompt = f"""
-` Fix following defects and update code in UrlController class in `{project_path}/src/main/java/{target_package}`
-- **Name typo:** `getShirtUrl` should be `createShortUrl` or `generateShortUrl`.
-- **Wrong HTTP status:** POST creation should return `201 CREATED`, not `200 OK`.
-- **Missing request validation:** Add `@Valid` and Bean Validation constraints on `Url`. The controller currently accepts empty/malformed entities.
-- **Field injection:** Replace `@Autowired` field injection with constructor injection.
-- **Missing `consumes`:** Declare `consumes = MediaType.APPLICATION_JSON_VALUE`.
-- **Missing redirect endpoint:** A short URL service should expose a route that redirects to `originalUrl`; currently, only creation and lookup exist.
-- **Overly generic method/response types:** Use `ResponseEntity<List<Url>>` or a DTO rather than exposing the JPA entity.
-"""
+        with open("input_defects.txt", "r", encoding="utf-8") as file:
+            content = file.read()
+            print(content)
 
         print("Starting Spring Boot Defect Fix Agent...\n")
-        response = await session.send_and_wait(prompt, timeout=300.0)
+        response = await session.send_and_wait(content, timeout=300.0)
         print("\n--- Agent Summary ---")
         print(response.data.content)
 
