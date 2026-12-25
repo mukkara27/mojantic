@@ -23,8 +23,11 @@ async def find_bugs(project_path: str, target_package: str):
 
         print("Starting Spring Boot Defect Agent...\n")
         response = await session.send_and_wait(prompt, timeout=300.0)
-        print("\n--- Agent Summary ---")
-        print(response.data.content)
+        #print("\n--- Agent Summary ---")
+        #print(response.data.content)
+        output_path = Path("bug_agent_output.txt")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(response.data.content, encoding="utf-8")
 
     finally:
         await client.stop()
