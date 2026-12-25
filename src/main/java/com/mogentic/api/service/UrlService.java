@@ -44,17 +44,19 @@ public class UrlService {
 	}
 
 	public Url findByShortUrl(String shortUrl) {
-		Url url = urlRepository.findByShortUrl(shortUrl)
+		return urlRepository.findByShortUrl(shortUrl)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Short URL not found"));
-		url.incrementCallCount();
-		urlRepository.saveAndFlush(url);
-		return url;
 	}
 
 	public long getCallCount(String shortUrl) {
 		Url url = urlRepository.findByShortUrl(shortUrl)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Short URL not found"));
 		return url.getCallCount();
+	}
+
+	public Url findMostUsed() {
+		return urlRepository.findMostUsed()
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No short URLs found"));
 	}
 
 

@@ -60,12 +60,6 @@ public class Url {
 	public void setCallCount(long callCount) {
 		this.callCount = Math.max(0, callCount);
 	}
-
-	public void incrementCallCount() {
-		this.callCount++;
-	}
-	
-	
 	
 
 }

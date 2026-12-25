@@ -131,8 +131,8 @@ class UrlServiceTest {
 		Url result = urlService.findByShortUrl("short-code");
 
 		assertSame(url, result);
-		assertEquals(1, result.getCallCount());
-		verify(urlRepository).saveAndFlush(url);
+		assertEquals(0, result.getCallCount());
+		verify(urlRepository, never()).saveAndFlush(url);
 	}
 
 	@Test
@@ -156,6 +156,26 @@ class UrlServiceTest {
 		assertEquals(7, urlService.getCallCount("short-code"));
 		assertEquals(7, url.getCallCount());
 		verify(urlRepository, never()).saveAndFlush(url);
+	}
+
+	@Test
+	void findMostUsedReturnsRepositoryResult() {
+		Url mostUsed = url("https://example.com/popular");
+		mostUsed.setShortUrl("popular-code");
+		mostUsed.setCallCount(12);
+		when(urlRepository.findMostUsed()).thenReturn(Optional.of(mostUsed));
+
+		assertSame(mostUsed, urlService.findMostUsed());
+	}
+
+	@Test
+	void findMostUsedReturnsNotFoundWhenNoShortUrlsExist() {
+		when(urlRepository.findMostUsed()).thenReturn(Optional.empty());
+
+		ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+				() -> urlService.findMostUsed());
+
+		assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
 	}
 
 	private static Url url(String originalUrl) {

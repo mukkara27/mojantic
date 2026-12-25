@@ -112,6 +112,29 @@ class UrlControllerTest {
 	}
 
 	@Test
+	void getMostUsedShortUrlReturnsMostUsedUrlWithOkStatus() {
+		Url mostUsed = url("https://example.com/popular");
+		mostUsed.setShortUrl("popular-code");
+		mostUsed.setCallCount(12);
+		when(urlService.findMostUsed()).thenReturn(mostUsed);
+
+		ResponseEntity<UrlResponse> response = urlController.getMostUsedShortUrl();
+
+		assertEquals(HttpStatus.OK, response.getStatusCode());
+		assertEquals(UrlResponse.from(mostUsed), response.getBody());
+		verify(urlService).findMostUsed();
+	}
+
+	@Test
+	void getMostUsedShortUrlPropagatesServiceExceptions() {
+		ResponseStatusException failure = new ResponseStatusException(HttpStatus.NOT_FOUND);
+		when(urlService.findMostUsed()).thenThrow(failure);
+
+		assertSame(failure, assertThrows(ResponseStatusException.class,
+				() -> urlController.getMostUsedShortUrl()));
+	}
+
+	@Test
 	void originalUrlValidationRejectsBlankAndMalformedValues() {
 		try (var factory = Validation.buildDefaultValidatorFactory()) {
 			var validator = factory.getValidator();
