@@ -15,7 +15,7 @@ async def fix_bugs(project_path: str, target_package: str):
             working_directory=project_path,
             on_permission_request=PermissionHandler.approve_all,
             )
-        with open("input_defects.txt", "r", encoding="utf-8") as file:
+        with open("ai_agents/input_defects.txt", "r", encoding="utf-8") as file:
             content = file.read()
             print(content)
 
@@ -29,7 +29,7 @@ async def fix_bugs(project_path: str, target_package: str):
 
 if __name__ == "__main__":
     # Point to your Spring Boot root folder and package path
-    PROJECT_DIR = "C:/Users/mukka/AI_WORKSPACE_BRANCH/mojantic"
+    PROJECT_DIR = str(Path(__file__).resolve().parent.parent)
     PACKAGE_PATH = "com/mojentic/api"
 
     asyncio.run(fix_bugs(PROJECT_DIR, PACKAGE_PATH ))
