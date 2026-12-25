@@ -1,5 +1,4 @@
 import asyncio
-import os
 from copilot import CopilotClient,PermissionHandler
 from pathlib import Path
 
@@ -32,7 +31,7 @@ async def find_bugs(project_path: str, target_package: str):
 
 if __name__ == "__main__":
     # Point to your Spring Boot root folder and package path
-    PROJECT_DIR = "C:/Users/mukka/AI_WORKSPACE_BRANCH/mojantic"
+    PROJECT_DIR = str(Path(__file__).resolve().parent.parent)
     PACKAGE_PATH = "com/mojentic/api"
 
     asyncio.run(find_bugs(PROJECT_DIR, PACKAGE_PATH ))
