@@ -1,0 +1,64 @@
+**Outcome:** The repository has no `com/mojentic/api` directory; it contains `com/mogentic/api` with six main Java classes. The highest-risk issues are lost click-count updates, duplicate short/original URLs under concurrent requests, an incorrect host matching query, and database/entity mismatches.
+
+### `UrlController`
+- **Defect:** `getAllUrls()` exposes JPA entities directly (`UrlController.java:35-38`). This exposes implementation fields and makes API serialization depend on entity changes.
+- **Change:** Return a dedicated DTO instead of `List<Url>`.
+- **Defect:** No explicit validation for `path` or `shortUrl`; logging also uses concatenation.
+- **Change:** Add length/character constraints and parameterized logging.
+- **Defect:** Redirect accepts whatever original URL already exists in the database.
+- **Change:** Revalidate the database value and respond with a controlled error if it is malformed.
+
+### `UrlService`
+- **Defect:** Short-code generation has no collision check or retry (`UrlService.java:37-38`). Concurrent requests can also create duplicate originals.
+- **Change:** Enforce unique `originalUrl` and `shortUrl` database constraints, then retry code generation on unique-key violations.
+- **Defect:** `findByShortUrl()` increments an entity in memory and calls `saveAndFlush()` (`UrlService.java:46-52`). Concurrent redirects can lose count updates.
+- **Change:** Use the repository’s atomic `incrementCallCount()` method and remove the entity mutation/save flow.
+- **Defect:** URL deduplication uses exact-string equality. Equivalent URLs with casing, trailing slashes, or differing representations are treated as different.
+- **Change:** Canonicalize URLs before lookup and persistence.
+- **Defect:** Sensitive URL values may be logged, including query parameters or tokens (`UrlService.java:62,68,72`).
+- **Change:** Remove URL values from logs or log only a safe host/hash identifier.
+- **Defect:** `urlRepository` is package-private rather than `private final`.
+- **Change:** Use constructor injection with `private final UrlRepository`.
+- **Defect:** No `@Transactional` boundary for the create-or-return workflow.
+- **Change:** Add transactions where multi-step persistence consistency is required.
+
+### `UrlRepository`
+- **Defect:** `findUrlByOriginalUrl()` is a native query with `LIMIT 1` and a nullable `Url` return (`UrlRepository.java:14`). It does not guarantee uniqueness.
+- **Change:** Use `Optional<Url> findByOriginalUrl(...)` and add a unique database constraint.
+- **Defect:** `findUrlByPath()` subtracts a fixed substring offset (`substring(original_url, 9, 11)`), assuming HTTPS URLs and an exact position (`UrlRepository.java:24`).
+- **Change:** Store a separate normalized host column or use a reliable query based on parsed/canonical host data.
+- **Defect:** `findByShortUrl()` can return an incorrect-result exception if duplicate codes exist.
+- **Change:** Add a unique constraint to `short_url`.
+
+### `Url`
+- **Defect:** `shortUrl` has no JPA uniqueness or null constraints (`Url.java:43-44`).
+- **Change:** Add `@Column(nullable=false, unique=true, length=12)` and equivalent database constraints.
+- **Defect:** `callCount++` can overflow and become negative.
+- **Change:** Use atomic repository updates and guard overflow or use a database-native unsigned/`BIGINT` increment.
+- **Defect:** `originalUrl` is limited to 4096 characters, while `databasetables` defines it as `VARCHAR(255)`.
+- **Change:** Align the entity and schema at 4096 characters.
+- **Defect:** `@Table(schema="trackway")` couples the entity to a fixed schema and may complicate deployments.
+- **Change:** Configure the schema through datasource/application properties or migrations.
+
+### `UrlResponse`
+- **Defect:** `from()` (`UrlResponse.java:11-13`) dereferences `url` without a null guard.
+- **Change:** Reject null input explicitly or require a non-null entity through the method contract.
+- **Defect:** The 3-argument constructor defaults `callCount` to zero, even when converting existing state.
+- **Change:** Keep constructor behavior explicit, and use `from()` for entity conversion.
+
+### `UrlshortnerApplication`
+- The application bootstrapping is valid. The class name misspells “shortener” as `UrlshortnerApplication`, and the artifact/package do not match `Mojentic`.
+- **Change:** Rename consistently to `UrlShortenerApplication` and `com.mojentic` only if a package migration is intentional.
+
+### Configuration and schema
+- **High-risk:** Database credentials are committed in `application.properties:5-10`.
+- **Change:** Use environment variables or a secret manager and remove the default password.
+- **Defect:** `spring.jpa.hibernate.ddl-auto=update` is unsuitable for controlled deployments.
+- **Change:** Use versioned migrations such as Flyway/Liquibase.
+- **Defect:** `databasetables` does not match the entity: `original_url` is 255 instead of 4096, `call_count` is `int` rather than `long`, and `short_url` lacks uniqueness.
+- **Change:** Make it authoritative with matching columns and constraints.
+- **Defect:** SQL logging is enabled in production properties.
+- **Change:** Disable `show-sql` and formatted SQL outside development.
+
+### Test coverage gaps
+- No test covers HTTP URL host lookup, concurrent call-count increments, duplicate originals, short-code collisions, or schema mismatches. Add focused tests for those paths rather than relying only on unit mocks.
