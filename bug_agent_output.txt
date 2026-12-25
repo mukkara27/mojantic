@@ -1,64 +1,75 @@
-**Outcome:** The repository has no `com/mojentic/api` directory; it contains `com/mogentic/api` with six main Java classes. The highest-risk issues are lost click-count updates, duplicate short/original URLs under concurrent requests, an incorrect host matching query, and database/entity mismatches.
+**Outcome:** The codebase contains several correctness, concurrency, security, and maintainability defects. The Maven test suite passes, but it does not cover all failure modes.
 
 ### `UrlController`
-- **Defect:** `getAllUrls()` exposes JPA entities directly (`UrlController.java:35-38`). This exposes implementation fields and makes API serialization depend on entity changes.
-- **Change:** Return a dedicated DTO instead of `List<Url>`.
-- **Defect:** No explicit validation for `path` or `shortUrl`; logging also uses concatenation.
-- **Change:** Add length/character constraints and parameterized logging.
-- **Defect:** Redirect accepts whatever original URL already exists in the database.
-- **Change:** Revalidate the database value and respond with a controlled error if it is malformed.
+- **Exposes JPA entities directly:** `getAllUrls()` returns `List<Url>`, while creation also accepts and returns entities.
+  - Add dedicated request/response DTOs and never return persistence entities containing internals.
+- **Location header accepts arbitrary database values:** `redirectToOriginalUrl()` calls `URI.create()` without validating `originalUrl`.
+  - Revalidate or normalize URLs before redirecting, and handle malformed data as `500` or `404`.
+- **Typo and weak logging:** `logger.info("Getting URLSs")` and no structured parameters.
+  - Correct the text and use parameterized logs, for example `logger.info("Getting URLs for path {}", path)`.
+- **Missing path validation:** `path`, `shortUrl`, and metrics identifiers are not validated.
+  - Add blank-length constraints and `@Valid`/explicit guards.
+- **No redirect status consistency:** Hard-codes `302 FOUND`.
+  - Choose and document `301`, `302`, or `307`; permanent redirects also introduce caching behavior.
 
 ### `UrlService`
-- **Defect:** Short-code generation has no collision check or retry (`UrlService.java:37-38`). Concurrent requests can also create duplicate originals.
-- **Change:** Enforce unique `originalUrl` and `shortUrl` database constraints, then retry code generation on unique-key violations.
-- **Defect:** `findByShortUrl()` increments an entity in memory and calls `saveAndFlush()` (`UrlService.java:46-52`). Concurrent redirects can lose count updates.
-- **Change:** Use the repository’s atomic `incrementCallCount()` method and remove the entity mutation/save flow.
-- **Defect:** URL deduplication uses exact-string equality. Equivalent URLs with casing, trailing slashes, or differing representations are treated as different.
-- **Change:** Canonicalize URLs before lookup and persistence.
-- **Defect:** Sensitive URL values may be logged, including query parameters or tokens (`UrlService.java:62,68,72`).
-- **Change:** Remove URL values from logs or log only a safe host/hash identifier.
-- **Defect:** `urlRepository` is package-private rather than `private final`.
-- **Change:** Use constructor injection with `private final UrlRepository`.
-- **Defect:** No `@Transactional` boundary for the create-or-return workflow.
-- **Change:** Add transactions where multi-step persistence consistency is required.
-
-### `UrlRepository`
-- **Defect:** `findUrlByOriginalUrl()` is a native query with `LIMIT 1` and a nullable `Url` return (`UrlRepository.java:14`). It does not guarantee uniqueness.
-- **Change:** Use `Optional<Url> findByOriginalUrl(...)` and add a unique database constraint.
-- **Defect:** `findUrlByPath()` subtracts a fixed substring offset (`substring(original_url, 9, 11)`), assuming HTTPS URLs and an exact position (`UrlRepository.java:24`).
-- **Change:** Store a separate normalized host column or use a reliable query based on parsed/canonical host data.
-- **Defect:** `findByShortUrl()` can return an incorrect-result exception if duplicate codes exist.
-- **Change:** Add a unique constraint to `short_url`.
+- **Repository field is mutable and package-visible:**
+  - Make `urlRepository` `private final`.
+- **Short-code collisions are not handled:** Random codes are generated without uniqueness checks or retries.
+  - Query/attempt a unique code, and add a unique database constraint on `short_url`.
+- **Concurrent duplicate URLs:** The original URL lookup and save are not atomic.
+  - Add a unique constraint on `original_url` or enforce deduplication transactionally.
+- **Metrics increments are non-atomic:** `findByShortUrl()` loads, increments, and saves the entity. Concurrent requests can lose updates.
+  - Use the existing `incrementCallCount()` JPQL update atomically and avoid `saveAndFlush()` for metrics.
+- **Counter can overflow:** `callCount++` wraps after `Long.MAX_VALUE`.
+  - Validate against the maximum or use the database increment with overflow handling.
+- **URL validation is incomplete:** It accepts malformed hosts such as `https://-bad` and may accept invalid ports or host forms.
+  - Use a stricter URI/authority validator, including hostname and port ranges.
+- **Sensitive URLs are logged:** The complete original URL and generated code are logged at INFO.
+  - Remove URL/code logging or mask them appropriately.
+- **Connection to random generation:** `SecureRandom` is rebuilt through field initialization and no collision reservation exists.
+  - Inject a code generator/repository transaction abstraction and retry collisions.
+- **Logging state uses object identity:** `logger.info("...:" + originalUrl)` normally logs `Url@hashcode`.
+  - Log identifiers or the original URL safely.
 
 ### `Url`
-- **Defect:** `shortUrl` has no JPA uniqueness or null constraints (`Url.java:43-44`).
-- **Change:** Add `@Column(nullable=false, unique=true, length=12)` and equivalent database constraints.
-- **Defect:** `callCount++` can overflow and become negative.
-- **Change:** Use atomic repository updates and guard overflow or use a database-native unsigned/`BIGINT` increment.
-- **Defect:** `originalUrl` is limited to 4096 characters, while `databasetables` defines it as `VARCHAR(255)`.
-- **Change:** Align the entity and schema at 4096 characters.
-- **Defect:** `@Table(schema="trackway")` couples the entity to a fixed schema and may complicate deployments.
-- **Change:** Configure the schema through datasource/application properties or migrations.
+- **No uniqueness constraints:** `shortUrl` and `originalUrl` are not marked unique.
+  - Add `@Column(unique = true, nullable = false)` and matching database constraints.
+- **Short URL column is not configured explicitly:** It relies on Hibernate naming strategy and can remain nullable.
+  - Use `@Column(name = "short_url", nullable = false, unique = true)`.
+- **Counter lacks database and overflow controls:** Primitive `callCount` defaults to zero, but null or negative database values are possible.
+  - Use `@Column(nullable=false)` and an appropriate database default/check constraint.
+- **Counter setter silently changes invalid input:** Negative values become zero rather than rejected.
+  - Throw `IllegalArgumentException` or enforce it only at the persistence boundary.
+- **No equality contract:** Entities expose mutable fields and default identity equality behavior.
+  - Prefer not to use JPA entities as DTO keys; implement equality only if required by the design.
 
 ### `UrlResponse`
-- **Defect:** `from()` (`UrlResponse.java:11-13`) dereferences `url` without a null guard.
-- **Change:** Reject null input explicitly or require a non-null entity through the method contract.
-- **Defect:** The 3-argument constructor defaults `callCount` to zero, even when converting existing state.
-- **Change:** Keep constructor behavior explicit, and use `from()` for entity conversion.
+- **Does not validate null input:** `from(null)` throws a low-level `NullPointerException`.
+  - Add a clear null guard or remove the static factory and construct responses from validated data.
+
+### `UrlRepository`
+- **Native SQL is coupled to a fixed schema:** Queries use `trackway.url`, making them environment-dependent.
+  - Use JPQL for entity queries or configure the schema consistently.
+- **Duplicate lookup is not portable:** Native `LIMIT 1` may not work outside MySQL/H2 variants.
+  - Prefer `findFirstByOriginalUrlOrderByIdAsc(...)`.
+- **Host/path query is incorrect for HTTP URLs:** It subtracts a fixed 11-character substring, so `http://example.com` is not searched at the correct position.
+  - Parse/store a separate `host`/domain field or use a dialect-independent comparison with `%` and normalized domains.
+- **JPQL increment method is unused:** The service does an read-modify-write increment instead.
+  - Update atomically and return the refreshed value.
+- **No uniqueness enforcement:** Repository operations cannot prevent duplicate originals or short codes.
+  - Add database unique indexes.
 
 ### `UrlshortnerApplication`
-- The application bootstrapping is valid. The class name misspells “shortener” as `UrlshortnerApplication`, and the artifact/package do not match `Mojentic`.
-- **Change:** Rename consistently to `UrlShortenerApplication` and `com.mojentic` only if a package migration is intentional.
+- **The class name misspells the product:** `UrlshortnerApplication` should be `UrlShortenerApplication`.
+  - Rename consistently with the application name and tests.
 
-### Configuration and schema
-- **High-risk:** Database credentials are committed in `application.properties:5-10`.
-- **Change:** Use environment variables or a secret manager and remove the default password.
-- **Defect:** `spring.jpa.hibernate.ddl-auto=update` is unsuitable for controlled deployments.
-- **Change:** Use versioned migrations such as Flyway/Liquibase.
-- **Defect:** `databasetables` does not match the entity: `original_url` is 255 instead of 4096, `call_count` is `int` rather than `long`, and `short_url` lacks uniqueness.
-- **Change:** Make it authoritative with matching columns and constraints.
-- **Defect:** SQL logging is enabled in production properties.
-- **Change:** Disable `show-sql` and formatted SQL outside development.
-
-### Test coverage gaps
-- No test covers HTTP URL host lookup, concurrent call-count increments, duplicate originals, short-code collisions, or schema mismatches. Add focused tests for those paths rather than relying only on unit mocks.
+### Configuration
+- **Hard-coded database password:** `spring.datasource.password=pass123` is committed in `application.properties`.
+  - Use environment variables or an external secrets provider.
+- **Hard-coded MySQL credentials and production settings:** The configuration is not environment-specific.
+  - Add profile-specific configuration and disable SQL logging outside development.
+- **Schema definition mismatch:** `databasetables` declares `original_url` as 255 while the entity allows 4096, and `call_count` as `int` while Java uses `long`.
+  - Generate or maintain one authoritative schema and align all types and constraints.
+- **No explicit H2 test schema:** The application test relies on Hibernate and warns that the `trackway` schema is missing.
+  - Define test schema initialization or remove the schema qualifier from test configuration.
