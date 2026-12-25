@@ -24,4 +24,16 @@ jobs:
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python ai_agents/bug_agent.py > result.txt
+        run: python ai_agents/bug_agent.py
+      - name: Commit and push new file
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add docs/agent_output.md
+          # Only commit if a new file or changes exist
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: create file via AI agent"
+            git push
+          else
+            echo "No new file changes to commit."
+          fi 
