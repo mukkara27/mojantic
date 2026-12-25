@@ -32,8 +32,9 @@ async def implement_new_feature(project_path: str, target_package: str, skill_pa
 
 if __name__ == "__main__":
     # Point to your Spring Boot root folder and package path
-    PROJECT_DIR = "mojantic"
-    SKILL_DIR = "mojantic/ai_agents/dev_skill"
+    PROJECT_DIR = str(Path(__file__).resolve().parent.parent)
+    print(PROJECT_DIR)
+    SKILL_DIR = {PROJECT_DIR}/ai_agents/dev_skill"
     PACKAGE_PATH = "com/mojentic/api"
     
     asyncio.run(implement_new_feature(PROJECT_DIR, PACKAGE_PATH, SKILL_DIR ))
