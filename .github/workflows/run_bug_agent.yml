@@ -1,9 +1,6 @@
 name: Run Bug Agent
 
 on:
-  push:
-    branches:
-      - '**'
   workflow_dispatch:
 
 permissions:
