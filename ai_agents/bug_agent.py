@@ -28,7 +28,7 @@ async def find_bugs(project_path: str, target_package: str):
         output_path = Path("bug_agent_output.txt")
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(response.data.content, encoding="utf-8")
-
+        print(f"Successfully created {output_path}")
     finally:
         await client.stop()
 
