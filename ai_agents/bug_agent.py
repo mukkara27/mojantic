@@ -1,5 +1,4 @@
 import asyncio
-import os
 from copilot import CopilotClient,PermissionHandler
 from pathlib import Path
 
@@ -24,15 +23,18 @@ async def find_bugs(project_path: str, target_package: str):
 
         print("Starting Spring Boot Defect Agent...\n")
         response = await session.send_and_wait(prompt, timeout=300.0)
-        print("\n--- Agent Summary ---")
-        print(response.data.content)
-
+        #print("\n--- Agent Summary ---")
+        #print(response.data.content)
+        output_path = Path("bug_agent_output.txt")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(response.data.content, encoding="utf-8")
+        print(f"Successfully created {output_path}")
     finally:
         await client.stop()
 
 if __name__ == "__main__":
     # Point to your Spring Boot root folder and package path
-    PROJECT_DIR = "C:/Users/mukka/AI_WORKSPACE_BRANCH/mojantic"
+    PROJECT_DIR = str(Path(__file__).resolve().parent.parent)
     PACKAGE_PATH = "com/mojentic/api"
 
     asyncio.run(find_bugs(PROJECT_DIR, PACKAGE_PATH ))
