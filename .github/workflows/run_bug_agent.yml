@@ -24,4 +24,4 @@ jobs:
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python ai_agents/bug_agent.py
+        run: python ai_agents/bug_agent.py > result.txt
