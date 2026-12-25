@@ -1,3 +1,100 @@
+**Finding:** The requested `/com/mojentic/api` directory does not exist. The review covers the equivalent implementation under `/com/mogentic/api`.
+
+**Maven tests pass, but the implementation has several correctness, concurrency, security, and maintainability issues.**
+
+### `UrlController`
+
+- **`redirectToOriginalUrl` trusts persisted URLs.** `URI.create(url.getOriginalUrl())` can throw `IllegalArgumentException` for malformed legacy data, causing HTTP 500 instead of 404/400.
+  - **Change:** validate/catch the URL and return a controlled error.
+- **Entities are returned directly.** `getAllUrls` exposes JPA entities and exposes mutable fields such as `callCount`.
+  - **Change:** return `UrlResponse` DTOs consistently.
+- **No cache or redirect security policy.** Redirect responses can be cached, and `FOUND` (302) may be inappropriate for permanent codes.
+  - **Change:** define intended redirect semantics and response caching.
+- **Incomplete input validation.** Short-code and path variables are not validated.
+  - **Change:** add `@Size`, `@Pattern`, or explicit validation.
+- **No null-safety around service results.**
+  - **Change:** use an optional/not-found contract or explicit exception handling.
+
+### `UrlService`
+
+- **URL validation is bypassed for existing URLs.** `generateShortUrl` checks only null, then returns a repository match before `constructShortUrl` validates scheme, host, credentials, and length.
+  - **Change:** validate every URL before querying or returning persisted data.
+- **Short-code collisions are not checked.** It generates 12-character random codes but does not verify uniqueness or retry on collision.
+  - **Change:** query/save with uniqueness constraints and retry collision candidates.
+- **Concurrent redirects lose metrics.** `findByShortUrl` increments in memory and calls `saveAndFlush`, rather than using the repository’s atomic `incrementCallCount` method.
+  - **Change:** atomically update the database and avoid read-modify-write.
+- **Call counter can overflow.** `callCount++` can wrap negative.
+  - **Change:** use a database atomic increment and guarded overflow handling.
+- **Path search is incorrectly implemented.** `findUrlByPath` relies on `substring(original_url, 9, 11)`, which assumes `https://` and therefore mishandles `http://` and other layouts.
+  - **Change:** use a parameterized derived/JP-query or normalize and compare host names.
+- **Sensitive values are logged.** Original URLs may contain credentials or query parameters.
+  - **Change:** redact/log only safe metadata.
+- **Repository is mutable and package-private.** `UrlRepository urlRepository` should be `private final`.
+- **The URL parser accepts questionable hosts.** URI validation may accept malformed hosts or incomplete international-domain forms.
+  - **Change:** validate through `URI` plus `InetAddress`/domain rules as required.
+- **No transaction at the service level.**
+  - **Change:** add `@Transactional` where operations contain read-write state changes.
+
+### `Url`
+
+- **No unique constraint on short codes.** Concurrent creation can produce duplicate codes.
+  - **Change:** add `@Column(unique = true, nullable = false, length = 12)` to `shortUrl`.
+- **No uniqueness constraint on original URLs.** This conflicts with the repository lookup being used to deduplicate URLs.
+  - **Change:** add `@Column(unique = true, ...)` or enforce it in a migration.
+- **Column constraints do not match the database.** `originalUrl` permits 4096 characters, while `shortUrl` has no explicit column mapping and `callCount` lacks a database default.
+  - **Change:** align JPA mappings and schema migrations.
+- **Public mutable setters.** `setCallCount` and `setShortUrl` allow callers to corrupt domain state.
+  - **Change:** minimize setters or encapsulate increments and code assignment.
+- **No index on short URL.** Even if unique, explicit indexing is expected.
+  - **Change:** define `@Table(uniqueConstraints = ..., indexes = ...)`.
+- **Overflow is still possible at entity level.** Increment should reject or saturate `Long.MAX_VALUE`.
+- **No explicit `equals`/`hashCode`/`toString`.** This is not currently blocking, but could affect test collections and entity debugging.
+
+### `UrlRepository`
+
+- **Native SQL is unnecessarily database-specific.** It hardcodes `trackway.url`, `LIMIT`, `substring`, and MySQL-style concatenation.
+  - **Change:** use Spring Data derived queries or portable JPQL.
+- **Original-URL lookup returns `Url` rather than `Optional<Url>`.**
+  - **Change:** `Optional<Url> findUrlByOriginalUrl(String originalUrl)`.
+- **The atomic increment method is unused.**
+  - **Change:** call it from `findByShortUrl`, and stop independently modifying entity state.
+- **Duplicate data lookup can return multiple rows.** The native query uses `LIMIT 1`, while no uniqueness constraint prevents duplicates.
+  - **Change:** add database uniqueness and remove nondeterministic limit behavior.
+- **Public keywords are redundant.**
+  - **Change:** use concise interface method declarations.
+- **Parameter annotation usage is inconsistent.** Spring can derive names if compiled with parameter metadata, but explicit names are fine.
+
+### `UrlResponse`
+
+- **`from(null)` throws `NullPointerException`.**
+  - **Change:** return an empty result or require a non-null value via `Objects.requireNonNull`.
+- **The DTO factory does not validate input state.**
+  - **Change:** reject entities with missing IDs or codes rather than returning incomplete API responses.
+
+### `UrlshortnerApplication`
+
+- **Application class name contains a typo.** `UrlshortnerApplication` is misspelled in both the class and artifact name.
+  - **Change:** rename to `UrlShortenerApplication` consistently.
+- **No application-specific configuration or migration setup.** Runtime depends on external DDL state and schema assumptions.
+  - **Change:** add Flyway/Liquibase migrations and startup configuration.
+
+### Configuration and Resources
+
+- **Database credentials are committed in plaintext.** `application.properties` contains a username and password.
+  - **Change:** use environment variables or a secrets manager.
+- **Production settings are unsafe.** `ddl-auto=update` and `show-sql=true` should not be enabled in production.
+  - **Change:** use migration-controlled DDL and profile-specific settings.
+- **Database schema is inconsistent.** `databasetables` declares `original_url VARCHAR(255)`, `call_count INT`, and no uniqueness constraints, while the Java entity supports 4096-character URLs and a Java `long` counter.
+  - **Change:** make this a canonical migration with 4096-character URLs, `BIGINT`, defaults, indexes, and uniqueness constraints.
+- **No HTTP-wide exception handler.** Service exceptions are converted by Spring, but no consistent error response shape is defined.
+  - **Change:** add `@RestControllerAdvice` for validation and repository errors.
+
+### Utility classes
+
+- **No separate utility classes exist.** URL parsing and code generation are embedded in `UrlService`.
+
+**Overall priority:** add URL/original-code uniqueness constraints, replace read-modify-write metrics with atomic increments, move path lookup to portable JPQL/derived queries, externalize database credentials, and return DTOs instead of entities.
+=======
 **Note:** The requested path does not exist; the implementation uses `src/main/java/com/mogentic/api`, not `com/mojentic/api`.
 
 ### `UrlController`
@@ -69,3 +166,4 @@
 **Changes:** externalize credentials with environment variables or a secrets provider, use migration tooling such as Flyway/Liquibase, align the schema with entity constraints, and remove unused dependencies.
 
 All 24 existing unit/integration tests pass, but they do not cover collisions, concurrent metrics, invalid redirect targets, scheme/path edge cases, or database constraint failures.
+
