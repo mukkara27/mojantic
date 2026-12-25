@@ -17,15 +17,13 @@ async def implement_new_feature(project_path: str, target_package: str, skill_pa
             on_permission_request=PermissionHandler.approve_all,
             )
 
-        prompt = f"""
-        Implement new feature to track metrics on how many times each shortened URL was called.
-        Implement new code in all related classes and update files.
-        Create corresponding test classes `src/test/java/{target_package}`.
-        Provide Summary of changes.
-        """
+        with open("input_new_feature.txt", "r", encoding="utf-8") as file:
+            content = file.read()
+            print(content)
+       
 
         print("Starting Spring Boot Dev Agent...\n")
-        response = await session.send_and_wait(prompt, timeout=400.0)
+        response = await session.send_and_wait(content, timeout=400.0)
         print("\n--- Dev Agent Summary ---")
         print(response.data.content)
 
