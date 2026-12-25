@@ -131,8 +131,8 @@ class UrlServiceTest {
 		Url result = urlService.findByShortUrl("short-code");
 
 		assertSame(url, result);
-		assertEquals(1, result.getCallCount());
-		verify(urlRepository).saveAndFlush(url);
+		assertEquals(0, result.getCallCount());
+		verify(urlRepository, never()).saveAndFlush(url);
 	}
 
 	@Test

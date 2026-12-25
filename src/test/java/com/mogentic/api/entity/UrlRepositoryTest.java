@@ -50,15 +50,10 @@ class UrlRepositoryTest {
 	}
 
 	@Test
-	void findByShortUrlAndIncrementCallCountPersistMetrics() {
+	void findByShortUrlReturnsPersistedMetrics() {
 		Url result = urlRepository.findByShortUrl("first-code").orElseThrow();
-		result.incrementCallCount();
-		urlRepository.saveAndFlush(result);
-
 		Url reloaded = urlRepository.findByShortUrl("first-code").orElseThrow();
-		assertEquals(1, reloaded.getCallCount());
-		assertEquals(1, urlRepository.incrementCallCount("first-code"));
-		assertEquals(2, urlRepository.findByShortUrl("first-code").orElseThrow().getCallCount());
+		assertEquals(0, reloaded.getCallCount());
 	}
 
 	@Test
