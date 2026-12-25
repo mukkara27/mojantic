@@ -59,4 +59,9 @@ public class UrlController {
 		return ResponseEntity.ok(urlService.getCallCount(shortUrl));
 	}
 
+	@GetMapping(path="/surl/most-used", produces=MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<UrlResponse> getMostUsedShortUrl() {
+		return ResponseEntity.ok(UrlResponse.from(urlService.findMostUsed()));
+	}
+
 }

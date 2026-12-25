@@ -57,6 +57,11 @@ public class UrlService {
 		return url.getCallCount();
 	}
 
+	public Url findMostUsed() {
+		return urlRepository.findMostUsed()
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No short URLs found"));
+	}
+
 
 	protected String constructShortUrl(String originalUrl) {
 		logger.info("ORIGINAL URL:" + originalUrl);

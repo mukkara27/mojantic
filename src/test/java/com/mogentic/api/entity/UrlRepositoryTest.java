@@ -74,4 +74,23 @@ class UrlRepositoryTest {
 		assertEquals(2, urlRepository.findUrlByPath("").size());
 		assertTrue(urlRepository.findUrlByPath(null).isEmpty());
 	}
+
+	@Test
+	void findMostUsedReturnsUrlWithHighestCallCount() {
+		jdbcTemplate.update("UPDATE trackway.url SET call_count = ? WHERE short_url = ?", 3, "first-code");
+		jdbcTemplate.update("UPDATE trackway.url SET call_count = ? WHERE short_url = ?", 9, "second-code");
+
+		Url result = urlRepository.findMostUsed().orElseThrow();
+
+		assertEquals("second-code", result.getShortUrl());
+		assertEquals(9, result.getCallCount());
+	}
+
+	@Test
+	void findMostUsedReturnsFirstUrlWhenCallCountsAreTied() {
+		jdbcTemplate.update("UPDATE trackway.url SET call_count = ? WHERE short_url = ?", 4, "first-code");
+		jdbcTemplate.update("UPDATE trackway.url SET call_count = ? WHERE short_url = ?", 4, "second-code");
+
+		assertEquals("first-code", urlRepository.findMostUsed().orElseThrow().getShortUrl());
+	}
 }

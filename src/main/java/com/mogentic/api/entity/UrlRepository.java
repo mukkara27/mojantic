@@ -15,6 +15,9 @@ public interface UrlRepository extends JpaRepository<Url, Long>{
 
 	Optional<Url> findByShortUrl(String shortUrl);
 
+	@Query(value="SELECT * FROM trackway.url ORDER BY call_count DESC, id ASC LIMIT 1", nativeQuery = true)
+	Optional<Url> findMostUsed();
+
 	@Modifying
 	@Transactional
 	@Query("UPDATE Url u SET u.callCount = u.callCount + 1 WHERE u.shortUrl = :shortUrl")
