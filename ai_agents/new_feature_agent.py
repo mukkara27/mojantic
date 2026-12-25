@@ -5,6 +5,7 @@ from pathlib import Path
 
 async def implement_new_feature(project_path: str, target_package: str, skill_path: str):
     # Initialize and start the Copilot agent runtime
+    print(project_path)
     client = CopilotClient()
     await client.start()
 
@@ -17,7 +18,7 @@ async def implement_new_feature(project_path: str, target_package: str, skill_pa
             on_permission_request=PermissionHandler.approve_all,
             )
 
-        with open("input_new_feature.txt", "r", encoding="utf-8") as file:
+        with open("{project_path}/ai_agents/input_new_feature.txt", "r", encoding="utf-8") as file:
             content = file.read()
             print(content)
        
