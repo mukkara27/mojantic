@@ -1,0 +1,8 @@
+**All test cases passed.**
+
+- `UrlControllerTest`: 10 passed
+- `UrlServiceTest`: 13 passed
+- `UrlRepositoryTest`: 6 passed
+- `UrlshortnerApplicationTests`: 1 passed
+- **Total: 30 passed, 0 failed, 0 skipped**
+- **Build: SUCCESS**
